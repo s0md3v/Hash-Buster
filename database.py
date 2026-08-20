@@ -7,9 +7,16 @@ class Database:
         """
         md4, md5, sha1, sha256, sha384, sha512
         """
-        response = requests.get('https://md5decrypt.net/Api/api.php?hash=%s&hash_type=%s&email=hogad85544@themesw.com&code=85d8d439297a8764' % (hashvalue, hashtype)).text
-        if 'CODE ERREUR' not in response:
-            return response
+        response = requests.post('https://api.md5decrypt.net/', json={
+            "action": "lookup",
+            "hashes": [
+                hashvalue
+            ]
+        }, headers={
+            'Authorization': 'Bearer md5d_live_e4453e32_hGr9mR0aETTHqWra6eaz2Q_B6SOYnVvCkLVz1NeRxo0'
+        })
+        if response.status_code == 200:
+            return response.json()['results'][0]['plaintext']
         else:
             return False
         
