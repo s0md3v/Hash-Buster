@@ -1,5 +1,10 @@
 import requests
 import re
+import json
+import random
+import string
+import time
+from websocket import create_connection
 
 class Database:
 
@@ -50,27 +55,57 @@ class Database:
         
     def md5hashing(hashvalue, hashtype):
         """
-        Md2, Md4, Md5, Sha1, Sha224, Sha256, Sha384, Sha512, Ripemd128, Ripemd160, Ripemd256, Ripemd320, Whirlpool, Snefru, Snefru256, Gost, Adler32, Crc32, Crc32b, Crc32b php, Fnv132, Fnv164, Fnv1a32, Fnv1a52, Fnv1a64, Fnv1a128, Fnv1a512, Fnv1a1024, Joaat php, Joaat, Murmur3, Djb2, Sdbm, Loselose, Pearson, Farm hash fingerprint32, Farm hash fingerprint64, Haval128,3, Haval160,3, Haval192,3, Haval224,3, Haval256,3, Haval128,4, Haval160,4, Haval192,4, Haval224,4, Haval256,4, Haval128,5, Haval160,5, Haval192,5, Haval224,5, Haval256,5, Tiger128, Tiger160, Tiger192, Tiger160,3 php, Tiger128,4, Tiger160,4, Tiger192,4, Base64, Tiger128,3, Tiger160,3, Tiger192,3, Md5x2, Md5x3, Md5x4, Md5x5
+        md5hashing.net via its Meteor DDP-over-SockJS websocket.
+        Supported: md2, md4, md5, sha1, sha224, sha256, sha384, sha512,
+        ripemd128/160/256/320, whirlpool, gost, tiger, and more.
         """
-        response = requests.get(f'https://md5hashing.net/hash/{hashtype}/{hashvalue}').text
-        if response.find('successfully reversed into the string') > 0:
-            plain = re.findall(r'<a class="String" href=".+">(.*?)<\/a>', response)[0]
-            return plain
-        else:
+        deadline = time.monotonic() + 20  # md5hashing.net can be slow to answer
+        server = random.randint(100, 999)
+        session = ''.join(random.choices(string.ascii_lowercase + string.digits, k=8))
+        url = f'wss://md5hashing.net/sockjs/{server}/{session}/websocket'
+        try:
+            ws = create_connection(url, timeout=20,
+                                   origin='https://md5hashing.net',
+                                   header=['User-Agent: Mozilla/5.0'])
+        except Exception:
             return False
+        try:
+            ws.send(json.dumps(['{"msg":"connect","version":"1","support":["1","pre2","pre1"]}']))
+            ws.send(json.dumps([json.dumps({
+                'msg': 'method', 'method': 'hash.get',
+                'params': [hashtype, hashvalue], 'id': '1',
+            })]))
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                ws.settimeout(remaining)
+                frame = ws.recv()
+                if not frame or frame[0] == 'c':  # SockJS close / stream end
+                    break
+                if frame[0] != 'a':               # 'o' open / 'h' heartbeat
+                    continue
+                for raw in json.loads(frame[1:]):
+                    data = json.loads(raw)
+                    if data.get('msg') == 'result' and data.get('id') == '1':
+                        return (data.get('result') or {}).get('value') or False
+                    if data.get('msg') == 'error':
+                        return False
+        except Exception:
+            return False
+        finally:
+            ws.close()
+        return False
         
-    def cmd5(hashvalue, hashtype):
+
+    def crackcrypt(hashvalue, hashtype):
         """
         md5, sha1, sha256, sha512
         """
-        payload = f'__EVENTTARGET=&ctl00%24ContentPlaceHolder1%24TextBoxInput={hashvalue}&ctl00%24ContentPlaceHolder1%24InputHashType=md5&ctl00%24ContentPlaceHolder1%24Button1=decrypt'
-        headers = {
-            'referer': 'https://www.cmd5.org/',
-            'Content-Type': 'application/x-www-form-urlencoded',
-        }
-        response = requests.post('https://www.cmd5.org/', data=payload, headers=headers).text
-        plain = re.findall(r'onmouseover="toggle\(\);">(.*?)<\/span>', response)
-        if plain != '':
-            return plain
-        else:
-            return False
+        response = requests.post('https://crackcrypt.com/api/v1/lookup',
+                                 json={'hash': hashvalue, 'alg': hashtype}, timeout=15)
+        if response.status_code == 200:
+            data = response.json()
+            if data.get('found'):
+                return data.get('plaintext')
+        return False
