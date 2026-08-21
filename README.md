@@ -22,7 +22,7 @@
 
 ## Features
 - Automatic hash type identification
-- Supports MD5, SHA1, SHA256, SHA384, SHA512
+- Supports MD5, NTLM, SHA1, SHA256, SHA384, SHA512
 - Can extract & crack hashes from a file
 - Can find hashes from a directory, recursively
 - Multi-threading
@@ -40,6 +40,16 @@ After the installation, you will be able to access it with `buster` command.
 You don't need to specify the hash type. Hash Buster will identify and *crack* it under 3 seconds.
 
 **Usage:** `buster -s <hash>`
+
+> **NTLM:** NTLM hashes are 32 characters long, exactly like MD5, so they can't be told apart automatically. For any 32-char hash, Hash Buster looks it up as **both** MD5 and NTLM and reports both results:
+> ```
+> [!] Hash function : MD5 / NTLM
+> MD5 : (not found)
+> NTLM : password
+> ```
+> You can also force a single type with `-T` (md5, ntlm, sha1, sha256, sha384, sha512):
+> `buster -s <hash> -T ntlm`
+
 ### Finding hashes from a directory
 
 Yep, just specify a directory and Hash Buster will go through all the files and directories present in it, looking for hashes.

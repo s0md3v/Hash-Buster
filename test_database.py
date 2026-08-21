@@ -22,6 +22,7 @@ from database import Database
 # Known hashes of the plaintext "password" for each supported algorithm.
 HASHES = {
     'md5':    '5f4dcc3b5aa765d61d8327deb882cf99',
+    'ntlm':   '8846f7eaee8fb117ad06bdd830b7586c',
     'sha1':   '5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8',
     'sha256': '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
     'sha384': 'a8b64babd0aca91a59bdbb7761b421d4f2bb38280d3a75ba0f21f2bebc45583d4'
@@ -37,12 +38,12 @@ RETRY_DELAY = 2    # seconds; retry once after a delay to ride out rate limits
 # Covers both the original 5 services and the 2 new ones so the suite reports
 # liveness for every website in the project.
 SERVICES = {
-    Database.md5decrypt: ['md5', 'sha1', 'sha256', 'sha384', 'sha512'],
+    Database.md5decrypt: ['md5', 'ntlm', 'sha1', 'sha256', 'sha384', 'sha512'],
     Database.my_addr:    ['md5'],
     Database.gromweb:    ['md5', 'sha1'],
     Database.md5hashing: ['md5', 'sha1', 'sha256', 'sha384', 'sha512'],
     Database.crackcrypt: ['md5', 'sha1', 'sha256', 'sha512'],
-    Database.weakpass:   ['md5', 'sha1', 'sha256'],
+    Database.weakpass:   ['md5', 'ntlm', 'sha1', 'sha256'],
 }
 
 # Flatten into (service, hashtype) test cases.

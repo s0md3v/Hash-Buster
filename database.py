@@ -21,7 +21,13 @@ class Database:
             'Authorization': 'Bearer md5d_live_e4453e32_hGr9mR0aETTHqWra6eaz2Q_B6SOYnVvCkLVz1NeRxo0'
         })
         if response.status_code == 200:
-            return response.json()['results'][0]['plaintext']
+            res = response.json()['results'][0]
+            # The API auto-detects the hash type; keep only a match whose
+            # detected type equals the requested one so md5 and ntlm (both
+            # 32 chars) don't cross over.
+            if hashtype and res.get('type') and res.get('type') != hashtype:
+                return False
+            return res.get('plaintext') or False
         else:
             return False
         
@@ -112,16 +118,21 @@ class Database:
 
     def weakpass(hashvalue, hashtype):
         """
-        weakpass.com precomputed lookup. Auto-detects the hash type, so
-        hashtype is unused. Supported: md5, ntlm, sha1, sha256.
+        weakpass.com precomputed lookup. The API auto-detects the hash type and
+        reports it; we only accept a match whose detected type equals the
+        requested one, so md5 and ntlm (both 32 chars) don't cross over.
+        Supported: md5, ntlm, sha1, sha256.
         """
-        response = requests.get(f'https://weakpass.com/api/v1/search/{hashvalue}.json',
+        # The API only matches lowercase hex; NTLM hashes are often uppercase.
+        response = requests.get(f'https://weakpass.com/api/v1/search/{hashvalue.lower()}.json',
                                 timeout=15)
         if response.status_code == 200:
             data = response.json()
             # The API may return a single object or a list of matches.
             if isinstance(data, list):
                 data = data[0] if data else {}
-            if isinstance(data, dict):
+            if isinstance(data, dict) and data:
+                if hashtype and data.get('type') and data.get('type') != hashtype:
+                    return False
                 return data.get('pass') or False
         return False
