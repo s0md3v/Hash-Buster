@@ -52,9 +52,9 @@ class Database:
             mode = 'md5' 
         else:
             mode = 'hash'
-        response = requests.get(f'https://{hashtype}.gromweb.com/?{mode}={hashvalue}', timeout=15).text
-        if response.find('successfully reversed into the string') > 0:
-            plain = re.findall(r'<a class="String" href=".+">(.*?)<\/a>', response)[0]
+        response = requests.get(f'https://{hashtype}.gromweb.com/?{mode}={hashvalue}', headers={'User-Agent': 'Mozilla/5.0'}, timeout=15)
+        if response.text.find('successfully reversed into the string') > 0:
+            plain = re.findall(r'<a class="String" href=".+">(.*?)<\/a>', response.text)[0]
             return plain
         else:
             return False
