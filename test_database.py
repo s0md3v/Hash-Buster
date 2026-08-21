@@ -39,7 +39,6 @@ RETRY_DELAY = 2    # seconds; retry once after a delay to ride out rate limits
 # liveness for every website in the project.
 SERVICES = {
     Database.md5decrypt: ['md5', 'ntlm', 'sha1', 'sha256', 'sha384', 'sha512'],
-    Database.my_addr:    ['md5'],
     Database.gromweb:    ['md5', 'sha1'],
     Database.md5hashing: ['md5', 'sha1', 'sha256', 'sha384', 'sha512'],
     Database.crackcrypt: ['md5', 'sha1', 'sha256', 'sha512'],

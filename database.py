@@ -31,19 +31,6 @@ class Database:
         else:
             return False
         
-    def my_addr(hashvalue, hashtype):
-        """
-        md5
-        """
-        response = requests.post('http://md5.my-addr.com/md5_decrypt-md5_cracker_online/md5_decoder_tool.php', {
-            'md5': hashvalue
-        }, timeout=15)
-        result = re.findall(r"Hashed string</span>:\s(.+?)</div>", response.text)
-        if result:
-            return result[0]
-        else:
-            return False
-        
     def gromweb(hashvalue, hashtype):
         """
         md5, sha1
