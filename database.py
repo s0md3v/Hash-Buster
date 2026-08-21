@@ -109,3 +109,19 @@ class Database:
             if data.get('found'):
                 return data.get('plaintext')
         return False
+
+    def weakpass(hashvalue, hashtype):
+        """
+        weakpass.com precomputed lookup. Auto-detects the hash type, so
+        hashtype is unused. Supported: md5, ntlm, sha1, sha256.
+        """
+        response = requests.get(f'https://weakpass.com/api/v1/search/{hashvalue}.json',
+                                timeout=15)
+        if response.status_code == 200:
+            data = response.json()
+            # The API may return a single object or a list of matches.
+            if isinstance(data, list):
+                data = data[0] if data else {}
+            if isinstance(data, dict):
+                return data.get('pass') or False
+        return False

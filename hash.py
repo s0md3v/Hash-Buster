@@ -40,9 +40,9 @@ print ('''\033[1;97m_  _ ____ ____ _  _    ___  _  _ ____ ___ ____ ____
 |__| |__| [__  |__|    |__] |  | [__   |  |___ |__/
 |  | |  | ___] |  |    |__] |__| ___]  |  |___ |  \\  %sv3.0\033[0m\n''' % red)
 
-md5 = [Database.md5decrypt, Database.my_addr, Database.gromweb, Database.md5hashing, Database.crackcrypt]
-sha1 = [Database.md5decrypt, Database.gromweb, Database.md5hashing, Database.crackcrypt]
-sha256 = [Database.md5decrypt, Database.md5hashing, Database.crackcrypt]
+md5 = [Database.md5decrypt, Database.my_addr, Database.gromweb, Database.md5hashing, Database.crackcrypt, Database.weakpass]
+sha1 = [Database.md5decrypt, Database.gromweb, Database.md5hashing, Database.crackcrypt, Database.weakpass]
+sha256 = [Database.md5decrypt, Database.md5hashing, Database.crackcrypt, Database.weakpass]
 sha384 = [Database.md5decrypt, Database.md5hashing]
 sha512 = [Database.md5decrypt, Database.md5hashing, Database.crackcrypt]
 

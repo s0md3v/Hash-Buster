@@ -42,6 +42,7 @@ SERVICES = {
     Database.gromweb:    ['md5', 'sha1'],
     Database.md5hashing: ['md5', 'sha1', 'sha256', 'sha384', 'sha512'],
     Database.crackcrypt: ['md5', 'sha1', 'sha256', 'sha512'],
+    Database.weakpass:   ['md5', 'sha1', 'sha256'],
 }
 
 # Flatten into (service, hashtype) test cases.
