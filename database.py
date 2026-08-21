@@ -19,7 +19,7 @@ class Database:
             ]
         }, headers={
             'Authorization': 'Bearer md5d_live_e4453e32_hGr9mR0aETTHqWra6eaz2Q_B6SOYnVvCkLVz1NeRxo0'
-        })
+        }, timeout=15)
         if response.status_code == 200:
             res = response.json()['results'][0]
             # The API auto-detects the hash type; keep only a match whose
@@ -37,7 +37,7 @@ class Database:
         """
         response = requests.post('http://md5.my-addr.com/md5_decrypt-md5_cracker_online/md5_decoder_tool.php', {
             'md5': hashvalue
-        })
+        }, timeout=15)
         result = re.findall(r"Hashed string</span>:\s(.+?)</div>", response.text)
         if result:
             return result[0]
@@ -52,7 +52,7 @@ class Database:
             mode = 'md5' 
         else:
             mode = 'hash'
-        response = requests.get(f'https://{hashtype}.gromweb.com/?{mode}={hashvalue}').text
+        response = requests.get(f'https://{hashtype}.gromweb.com/?{mode}={hashvalue}', timeout=15).text
         if response.find('successfully reversed into the string') > 0:
             plain = re.findall(r'<a class="String" href=".+">(.*?)<\/a>', response)[0]
             return plain
