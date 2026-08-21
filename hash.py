@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 
 import re
+import urllib3
 import os
 import argparse
 import concurrent.futures
 from database import Database
 
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 parser = argparse.ArgumentParser()
 parser.add_argument('-s', help='hash', dest='hash')
 parser.add_argument('-f', help='file containing hashes', dest='file')
@@ -14,6 +16,10 @@ parser.add_argument('-t', help='number of threads', dest='threads', type=int)
 parser.add_argument('-m', help='force hash type (md5, ntlm, sha1, sha256, sha384, sha512)',
                     dest='type', choices=['md5', 'ntlm', 'sha1', 'sha256', 'sha384', 'sha512'])
 args = parser.parse_args()
+
+#flag
+found=0
+hashv = ''
 
 #Colors and shit like that
 end = '\033[0m'
