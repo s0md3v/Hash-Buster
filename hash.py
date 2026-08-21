@@ -3,10 +3,9 @@
 import re
 import urllib3
 import os
-import requests
 import argparse
 import concurrent.futures
-import websocket
+from database import Database
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 parser = argparse.ArgumentParser()
@@ -14,6 +13,8 @@ parser.add_argument('-s', help='hash', dest='hash')
 parser.add_argument('-f', help='file containing hashes', dest='file')
 parser.add_argument('-d', help='directory containing hashes', dest='dir')
 parser.add_argument('-t', help='number of threads', dest='threads', type=int)
+parser.add_argument('-m', help='force hash type (md5, ntlm, sha1, sha256, sha384, sha512)',
+                    dest='type', choices=['md5', 'ntlm', 'sha1', 'sha256', 'sha384', 'sha512'])
 args = parser.parse_args()
 
 #flag
@@ -42,140 +43,93 @@ thread_count = args.threads or 4
 if directory:
     if directory[-1] == '/':
         directory = directory[:-1]
-def alpha(hashvalue, hashtype):
-    cookies = {
-        'ASP.NET_SessionId': 'be2jpjuviqbaa2mmq1w4h5ci',
-    }
-    headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
-        'Content-Type': 'application/x-www-form-urlencoded',
-    }
-    data = {
-        '__EVENTTARGET': 'Button1',
-        '__VIEWSTATE': '6fEUcEEj0b0eN1Obqeu4TSsOBdS0APqz...',
-        'ctl00$ContentPlaceHolder1$TextBoxInput': hashvalue,
-        'ctl00$ContentPlaceHolder1$InputHashType': hashtype,
-        'ctl00$ContentPlaceHolder1$Button1': 'decrypt',
-    }
 
-    response = requests.post('https://www.cmd5.org/', cookies=cookies, headers=headers, data=data)
-    match = re.search(r'<span id="LabelAnswer"[^>]+?>(.+)</span>', response.text)
-    if match:
-        return match.group(1)
+print ('''\033[1;97m_  _ ____ ____ _  _    ___  _  _ ____ ___ ____ ____
+|__| |__| [__  |__|    |__] |  | [__   |  |___ |__/
+|  | |  | ___] |  |    |__] |__| ___]  |  |___ |  \\  %sv3.0\033[0m\n''' % red)
+
+md5 = [Database.weakpass, Database.md5decrypt, Database.gromweb, Database.md5hashing, Database.crackcrypt]
+ntlm = [Database.weakpass, Database.md5decrypt]
+sha1 = [Database.weakpass, Database.md5decrypt, Database.gromweb, Database.md5hashing, Database.crackcrypt]
+sha256 = [Database.weakpass, Database.md5decrypt, Database.md5hashing, Database.crackcrypt]
+sha384 = [Database.md5decrypt, Database.md5hashing]
+sha512 = [Database.md5decrypt, Database.md5hashing, Database.crackcrypt]
+
+# Maps a forced hash type (-m) to its service list. NTLM and MD5 share the
+# same 32-char length, so it cannot be auto-detected -- use -m ntlm to force it.
+apis = {
+    'md5': md5, 'ntlm': ntlm, 'sha1': sha1,
+    'sha256': sha256, 'sha384': sha384, 'sha512': sha512,
+}
+LABELS = {'md5': 'MD5', 'ntlm': 'NTLM', 'sha1': 'SHA1',
+          'sha256': 'SHA-256', 'sha384': 'SHA-384', 'sha512': 'SHA-512'}
+
+def lookup(api_list, hashvalue, hashtype):
+    """Run each service for a hash type, returning the first plaintext found."""
+    for api in api_list:
+        r = api(hashvalue, hashtype)
+        if r:
+            return r
     return False
 
-def send_message(ws, message):
-    pattern = r'"value\\":\\([^,]+)'
-    global found, hashv
-    ws.send(message)
-    response = ws.recv()
-    response2 = ws.recv()
-    match1 =  re.search(pattern,response)
-
-    if match1:
-        x = match1.end()-2
-        found =1
-        hashv = response[148:x]
-        return response[148:x]
-        
-def beta(hashvalue, hashtype):
-    url = "wss://md5hashing.net/sockjs/697/etstxji0/websocket"
-    ws = websocket.create_connection(url)
-    connect_message = r'["{\"msg\":\"connect\",\"version\":\"1\",\"support\":[\"1\",\"pre2\",\"pre1\"]}"]'
-    send_message(ws, connect_message)
-    
-    # Use str.replace for the method message
-    base_message = r'["{\"msg\":\"method\",\"method\":\"hash.get\",\"params\":[\"HASH_TYPE\",\"HASH_VALUE\"],\"id\":\"1\"}"]'
-    method_message = base_message.replace("HASH_TYPE", hashtype).replace("HASH_VALUE", hashvalue)
-    send_message(ws, method_message)
-    ls = r'["{\"msg\":\"sub\",\"id\":\"AZnxL9tsZpE6XMTDB\",\"name\":\"meteor_autoupdate_clientVersions\",\"params\":[]}"]'
-    send_message(ws, ls)
-    if found:   
-      return hashv
-    else:
-        return False
-    
-  
-
-def gamma(hashvalue, hashtype):
-    response = requests.get('https://www.nitrxgen.net/md5db/' + hashvalue, verify=False).text
-    if response:
-        return response
-    else:
-        return False
-
-def theta(hashvalue, hashtype):
-    response = requests.get('https://md5decrypt.net/Api/api.php?hash=%s&hash_type=%s&email=noyile6983@lofiey.com&code=fa9e66f3c9e245d6' % (hashvalue, hashtype)).text
-    if len(response) != 0:
-        return response
-    else:
-        return False
-
-print (f'''\033[1;97m_  _ ____ ____ _  _    ___  _  _ ____ ___ ____ ____
-|__| |__| [__  |__|    |__] |  | [__   |  |___ |__/
-|  | |  | ___] |  |    |__] |__| ___]  |  |___ |  \\  {red}v4.0\033[0m\n''' )
-
-#md5 = [gamma, alpha, beta, theta, delta]
-md5 = [alpha,beta,gamma,theta]
-sha1 =[alpha,beta,theta]
-sha256 = [alpha, beta, theta]
-sha384 = [alpha, beta, theta]
-sha512 = [alpha, beta, theta]
-
 def crack(hashvalue):
-    result = False
-    if len(hashvalue) == 32:
+    """
+    Return a dict mapping a hash-type label -> cracked plaintext for every
+    match found, or False if nothing was cracked. A 32-char hash is looked up
+    as BOTH md5 and ntlm (same length, indistinguishable) so both results are
+    reported. -m forces a single type.
+    """
+    # -m forces the hash type (e.g. ntlm, which is 32 chars like md5).
+    if args.type:
         if not file:
-            print ('%s Hash function : MD5' % info)
-        for api in md5:
-            r = api(hashvalue, 'md5')
-            if r:
-                return r
-    elif len(hashvalue) == 40:
+            print ('%s Hash function : %s (forced)' % (info, LABELS[args.type]))
+        r = lookup(apis[args.type], hashvalue, args.type)
+        return {LABELS[args.type]: r} if r else False
+
+    length = len(hashvalue)
+    if length == 32:
         if not file:
-            print ('%s Hash function : SHA1' % info)
-        for api in sha1:
-            r = api(hashvalue, 'sha1')
-            if r:
-                return r
-    elif len(hashvalue) == 64:
+            print ('%s Hash function : MD5 / NTLM' % info)
+        # 32-char hashes are ambiguous (md5 vs ntlm) -- report both attempts.
+        results = {LABELS[ht]: lookup(apis[ht], hashvalue, ht) for ht in ('md5', 'ntlm')}
+        return results if any(results.values()) else False
+    elif length in (40, 64, 96, 128):
+        ht = {40: 'sha1', 64: 'sha256', 96: 'sha384', 128: 'sha512'}[length]
         if not file:
-            print ('%s Hash function : SHA-256' % info)
-        for api in sha256:
-            r = api(hashvalue, 'sha256')
-            if r:
-                return r
-    elif len(hashvalue) == 96:
-        if not file:
-            print ('%s Hash function : SHA-384' % info)
-        for api in sha384:
-            r = api(hashvalue, 'sha384')
-            if r:
-                return r
-    elif len(hashvalue) == 128:
-        if not file:
-            print ('%s Hash function : SHA-512' % info)
-        for api in sha512:
-            r = api(hashvalue, 'sha512')
-            if r:
-                return r
+            print ('%s Hash function : %s' % (info, LABELS[ht]))
+        r = lookup(apis[ht], hashvalue, ht)
+        return {LABELS[ht]: r} if r else False
     else:
         if not file:
             print ('%s This hash type is not supported.' % bad)
             quit()
-        else:
-            return False
+        return False
+
+def display_result(res):
+    """Multi-line rendering for a single hash on screen (shows every attempt)."""
+    if len(res) == 1:
+        return next(iter(res.values()))
+    return '\n'.join('%s : %s' % (label, plain if plain else '(not found)')
+                     for label, plain in res.items())
+
+def inline_result(res):
+    """One-line rendering for file output / multi-hash mode (found results only)."""
+    found = [(label, plain) for label, plain in res.items() if plain]
+    if len(res) == 1:
+        return found[0][1] if found else ''
+    return ', '.join('%s (%s)' % (plain, label) for label, plain in found)
 
 result = {}
 
 def threaded(hashvalue):
     resp = crack(hashvalue)
     if resp:
-        print (hashvalue + ' : ' + resp)
-        result[hashvalue] = resp
+        line = inline_result(resp)
+        print (hashvalue + ' : ' + line)
+        result[hashvalue] = line
 
 def grepper(directory):
-    os.system('''grep -Pr "[a-f0-9]{128}|[a-f0-9]{96}|[a-f0-9]{64}|[a-f0-9]{40}|[a-f0-9]{32}" %s --exclude=*.{png,jpg,jpeg,mp3,mp4,zip,gz} |
+    os.system('''grep -Pr "[a-f0-9]{128}|[a-f0-9]{96}|[a-f0-9]{64}|[a-f0-9]{40}|[a-f0-9]{32}" %s --exclude=\\*.{png,jpg,jpeg,mp3,mp4,zip,gz} |
         grep -Po "[a-f0-9]{128}|[a-f0-9]{96}|[a-f0-9]{64}|[a-f0-9]{40}|[a-f0-9]{32}" >> %s/%s.txt''' % (directory, cwd, directory.split('/')[-1]))
     print ('%s Results saved in %s.txt' % (info, directory.split('/')[-1]))
 
@@ -200,7 +154,7 @@ def miner(file):
 def single(args):
     result = crack(args.hash)
     if result:
-        print (good ,result)
+        print (display_result(result))
     else:
         print ('%s Hash was not found in any database.' % bad)
 
