@@ -11,7 +11,7 @@ parser.add_argument('-s', help='hash', dest='hash')
 parser.add_argument('-f', help='file containing hashes', dest='file')
 parser.add_argument('-d', help='directory containing hashes', dest='dir')
 parser.add_argument('-t', help='number of threads', dest='threads', type=int)
-parser.add_argument('-T', help='force hash type (md5, ntlm, sha1, sha256, sha384, sha512)',
+parser.add_argument('-m', help='force hash type (md5, ntlm, sha1, sha256, sha384, sha512)',
                     dest='type', choices=['md5', 'ntlm', 'sha1', 'sha256', 'sha384', 'sha512'])
 args = parser.parse_args()
 
@@ -49,8 +49,8 @@ sha256 = [Database.weakpass, Database.md5decrypt, Database.md5hashing, Database.
 sha384 = [Database.md5decrypt, Database.md5hashing]
 sha512 = [Database.md5decrypt, Database.md5hashing, Database.crackcrypt]
 
-# Maps a forced hash type (-T) to its service list. NTLM and MD5 share the
-# same 32-char length, so it cannot be auto-detected -- use -T ntlm to force it.
+# Maps a forced hash type (-m) to its service list. NTLM and MD5 share the
+# same 32-char length, so it cannot be auto-detected -- use -m ntlm to force it.
 apis = {
     'md5': md5, 'ntlm': ntlm, 'sha1': sha1,
     'sha256': sha256, 'sha384': sha384, 'sha512': sha512,
@@ -71,9 +71,9 @@ def crack(hashvalue):
     Return a dict mapping a hash-type label -> cracked plaintext for every
     match found, or False if nothing was cracked. A 32-char hash is looked up
     as BOTH md5 and ntlm (same length, indistinguishable) so both results are
-    reported. -T forces a single type.
+    reported. -m forces a single type.
     """
-    # -T forces the hash type (e.g. ntlm, which is 32 chars like md5).
+    # -m forces the hash type (e.g. ntlm, which is 32 chars like md5).
     if args.type:
         if not file:
             print ('%s Hash function : %s (forced)' % (info, LABELS[args.type]))

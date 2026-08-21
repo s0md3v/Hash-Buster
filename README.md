@@ -47,8 +47,8 @@ You don't need to specify the hash type. Hash Buster will identify and *crack* i
 > MD5 : (not found)
 > NTLM : password
 > ```
-> You can also force a single type with `-T` (md5, ntlm, sha1, sha256, sha384, sha512):
-> `buster -s <hash> -T ntlm`
+> You can also force a single type with `-m` (md5, ntlm, sha1, sha256, sha384, sha512):
+> `buster -s <hash> -m ntlm`
 
 ### Finding hashes from a directory
 
